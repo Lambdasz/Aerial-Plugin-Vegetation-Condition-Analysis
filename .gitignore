@@ -1,5 +1,6 @@
+.venv/
 /target/
 /bin/
-*.pdb
-!src/bin/
-!src/bin/**
+/models/
+/treedet/
+__pycache__/
