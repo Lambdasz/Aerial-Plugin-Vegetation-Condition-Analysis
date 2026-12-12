@@ -11,7 +11,7 @@ RGB vegetation condition analysis plugin (Module 6) for the Aerial Analytics Pla
 [![VARI](https://img.shields.io/badge/Index-VARI-D2691E?style=for-the-badge&logo=leaflet&logoColor=white)](https://en.wikipedia.org/wiki/Vegetation_index)
 [![Module 6](https://img.shields.io/badge/Module-6-8B0000?style=for-the-badge&logo=leaflet&logoColor=white)](https://github.com/Lambdasz/Aerial-Analytics-Platform)
 [![Release](https://img.shields.io/github/v/release/Lambdasz/Aerial-Plugin-Vegetation-Condition-Analysis?style=for-the-badge&color=D2691E&label=release)](https://github.com/Lambdasz/Aerial-Plugin-Vegetation-Condition-Analysis/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-8B0000?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE.md)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-8B0000?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE.md)
 
 ## Table of Contents
 
@@ -107,4 +107,4 @@ cargo test
 
 Copyright © 2026 Lambdaz.
 
-This plugin is licensed under the MIT License. See [LICENSE.md](LICENSE.md).
+This plugin is licensed under the GNU General Public License v3.0 or later. See [LICENSE.md](LICENSE.md).
