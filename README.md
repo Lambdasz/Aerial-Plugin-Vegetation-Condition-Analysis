@@ -1,62 +1,52 @@
-# RGB Vegetation Condition Analysis (Module 6)
+# RGB Vegetation Condition Analysis
 
-Pure Functional Rust plugin (`vegetation-condition-analysis`) for the **Aerial Analytics
-Platform**. Evaluates visible vegetation condition from standard drone RGB imagery (no NIR/multispectral sensor required), directly integrated with **Module 4 (`rgb-vegetation-detection` / `rgb_vegetation`)** and compliant with the unified **`plugin.yaml`** contract of Module 2.
+An Aerial Analytics Platform plugin that reads visible vegetation condition from standard RGB drone
+imagery, without a multispectral sensor. It reports vigour classes, yellowing (chlorosis) and
+browning (necrosis), and can split the result into zones or plots.
 
-## Architecture (MVC + Domain + Utils, Functional Core / Imperative Shell)
+- **Plugin ID:** `vegetation-condition-analysis`
+- **Version:** 1.2.1
+- **Runtime:** Rust binary (`bin/main`), no Python
 
-- `src/models/` — Immutable constants, `PluginError` (`thiserror`), domain value objects (`NormalizedRgb`, `BinaryMask`, `ConditionClass`), spatial types, and zero-derive borrow-context wrappers + pure `.fold()` accumulators (`VariAccumulator`, `SpectralMean/VarianceAccumulator`, `ConditionAccumulator`, `PlotAccumulator`).
-- `src/utils/` — Shared pure math (`round6`, `safe_percentage`, `sortable_f64_key`), `RGB <-> HSL` / spectral pixel formulas (`VARI`, `RBVI`, `ExG`), and YAML/JSON parameter parsers.
-- `src/domain/` — Pure functional algorithms (M6.0–M6.7): Module 4 `rgb_vegetation` adapter (`auto`, `module4`, `file`), continuous VARI grid, RGB/HSL canopy statistics, 3-tier classification, chlorosis/yellowing, necrosis/browning, GSD via Module 4, bounds in the shared order (`image_bounds`, AOI, `metadata.bounds`, GPS + GSD) and ray-casting from the shared `aap-geo` crate (`crates/aap-geo`), zonation grid, plot ranking, and end-to-end `analyze_vegetation_scene`.
-- `src/views/` — Pure presentation projections without disk I/O: YAML `result` & `PROGRESS:` formatters, GeoJSON `FeatureCollection` builders, RGBA mask/map projectors, and 2×3 comparative PNG renderer.
-- `src/controllers/` — CLI argument parsing (`cli_controller`), Module 2 YAML execution + stdout progress streaming (`plugin_controller`), and thin filesystem I/O boundary (`io_adapter`).
-- `tests/` — Dedicated unit & YAML contract integration tests outside `src/` (`0 mut`, arity `<= 2`).
+## Install
 
-## Files
+1. Download `vegetation-condition-analysis-1.2.1-<os>-<arch>.zip` from the
+   [release page](https://github.com/Lambdasz/Aerial-Plugin-Vegetation-Condition-Analysis/releases/tag/v1.2.1).
+2. In the app, open **Plugin Manager**, choose **Install plugin**, and pick the ZIP.
+3. Run the health check; the plugin should report *healthy*.
 
-| Path                    | Purpose                                                                                                                                                                                                                                                        |
-| :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `plugin.yaml`           | Unified Module 2 contract: identity, runtime (`bin/main`), `--healthcheck`, parameters (`auto`/`module4`/`file`), 22 metrics, 5 artifacts                                                                                                                      |
-| `Cargo.toml`            | Rust crate linking `../rgb-vegetation-detection`, `image`, `serde`, `serde_yaml`, `serde_json`, `thiserror`                                                                                                                                                    |
-| `clippy.toml`           | Enforces fixed parameter arity (`too-many-arguments-threshold = 2`)                                                                                                                                                                                            |
-| `rustfmt.toml`          | Rust formatting rules (`edition = "2021"`, `max_width = 100`)                                                                                                                                                                                                  |
-| `src/`                  | MVC Pure Functional library + binaries (`main`, `experiment`)                                                                                                                                                                                                  |
-| `src/contract_check.rs` | Pure input checks shared by the RGB plugins (identical copy in each): payload parameters against the embedded `plugin.yaml`, and rejection of JPEGs whose picture is incomplete (Module 6 loads images through Module 4's `load_image`, which runs that check) |
-| `tests/`                | Standalone unit and YAML contract integration test suite                                                                                                                                                                                                       |
+## What it does
 
-## Building the Binary
+The plugin uses a continuous VARI grid over the canopy, then classifies each pixel as vigorous,
+moderate or severe stress. Yellowing and browning are counted separately. Parameters include the
+mask source (`mask_source`, `mask_path`, `module4_method`, `module4_threshold`), the ExG and
+brightness filters, the two vigour thresholds, the yellowing hue and saturation range, the browning
+ratio, `grid_size` and `plots`.
 
-### Linux / macOS
+Results include the class shares, colour statistics (RGB and HSL), a condition map, zonation and a
+per-plot comparison. Image bounds follow the shared order: `image_bounds`, AOI, app footprint
+(`metadata.bounds`), GPS plus GSD.
+
+## Command line
 
 ```bash
-cargo build --release --manifest-path plugins/vegetation_condition_analysis/Cargo.toml
-mkdir -p plugins/vegetation_condition_analysis/bin
-cp plugins/vegetation_condition_analysis/target/release/main plugins/vegetation_condition_analysis/bin/
+./bin/main --healthcheck
+./bin/main --input payload.yaml --output result.yaml
 ```
 
-### Windows (PowerShell)
+## Build from source
 
-```powershell
-cargo build --release --manifest-path plugins\vegetation_condition_analysis\Cargo.toml
-New-Item -ItemType Directory -Force -Path plugins\vegetation_condition_analysis\bin | Out-Null
-Copy-Item plugins\vegetation_condition_analysis\target\release\main.exe plugins\vegetation_condition_analysis\bin\main.exe -Force
+This repository holds the plugin source used for the release. Build it from an
+[Aerial Analytics Platform](https://github.com/Lambdasz/Aerial-Analytics-Platform) checkout: the
+crate uses the shared `crates/aap-geo` crate and the `rgb-vegetation-detection` crate next to it, so
+a clone of this repository alone cannot build.
+
+```bash
+git clone https://github.com/Lambdasz/Aerial-Analytics-Platform.git
+cd Aerial-Analytics-Platform
+npm run plugins:build
 ```
 
-## CLI Usage
+## License
 
-```powershell
-# Module 2 healthcheck & execution mode (YAML payload -> YAML result)
-.\plugins\vegetation_condition_analysis\bin\main.exe --healthcheck
-.\plugins\vegetation_condition_analysis\bin\main.exe --input payload.yaml --output result.yaml
-
-# Optional batch experiment runner (2x3 panels, RGBA masks, & summary CSV)
-cargo run --release --manifest-path plugins/vegetation_condition_analysis/Cargo.toml --bin experiment -- --images ..\Module-6-Experiment\assets --out "$env:TEMP\m6_out"
-```
-
-## Verification & Tests
-
-```powershell
-cargo fmt --manifest-path plugins/vegetation_condition_analysis/Cargo.toml --check
-cargo clippy --manifest-path plugins/vegetation_condition_analysis/Cargo.toml --all-targets -- -D warnings -D clippy::too_many_arguments
-cargo test --manifest-path plugins/vegetation_condition_analysis/Cargo.toml
-```
+GNU General Public License v3.0 or later. See [LICENSE.md](LICENSE.md).
