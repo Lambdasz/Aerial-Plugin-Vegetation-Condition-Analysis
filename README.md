@@ -11,10 +11,18 @@ Platform**. Evaluates visible vegetation condition from standard drone RGB image
 
 ## Install
 
-1. Build and pack the plugin from the repository root: `npm run plugins:build && npm run plugins:pack`.
-2. Open the **Plugin Manager** in the app and install
-   `plugins/dist/vegetation-condition-analysis-1.2.1-<os>-<arch>.zip`.
+1. Download `vegetation-condition-analysis-<version>-<os>-<arch>.zip` for your system from the
+   [Releases](https://github.com/Lambdasz/Aerial-Plugin-Vegetation-Condition-Analysis/releases) page.
+2. Open the **Plugin Manager** in the app and install that zip.
 3. Run the health check before the first analysis.
+
+## Releases
+
+Pushing a `v<version>` tag that matches `metadata.version` in `plugin.yaml` runs
+`.github/workflows/build.yml`, which tests the plugin and attaches the Linux, macOS and Windows zips
+to the release. `aap-geo` comes from the
+[Aerial Analytics Platform repository](https://github.com/Lambdasz/Aerial-Analytics-Platform) as a git dependency pinned to one commit;
+move the `rev` in `Cargo.toml` to pick up a newer version.
 
 ## Architecture (MVC + Domain + Utils, Functional Core / Imperative Shell)
 
@@ -39,34 +47,29 @@ Platform**. Evaluates visible vegetation condition from standard drone RGB image
 
 ## Build
 
-```bash
-npm run plugins:build
-```
-
-The script builds every plugin and copies each binary to the path in its `plugin.yaml`
-(`runtime.entrypoint`). To build this crate by hand, run from the repository root:
+Build the binary and copy it to the path in `plugin.yaml` (`runtime.entrypoint`):
 
 ```bash
-cargo build --release --manifest-path plugins/vegetation_condition_analysis/Cargo.toml
-mkdir -p plugins/vegetation_condition_analysis/bin
-cp plugins/vegetation_condition_analysis/target/release/main plugins/vegetation_condition_analysis/bin/
+cargo build --release
+mkdir -p bin
+cp target/release/main bin/
 ```
 
 ## CLI Usage
 
 ```powershell
 # Module 2 healthcheck & execution mode (YAML payload -> YAML result)
-.\plugins\vegetation_condition_analysis\bin\main.exe --healthcheck
-.\plugins\vegetation_condition_analysis\bin\main.exe --input payload.yaml --output result.yaml
+.\bin\main.exe --healthcheck
+.\bin\main.exe --input payload.yaml --output result.yaml
 
 # Optional batch experiment runner (2x3 panels, RGBA masks, & summary CSV)
-cargo run --release --manifest-path plugins/vegetation_condition_analysis/Cargo.toml --bin experiment -- --images ..\Module-6-Experiment\assets --out "$env:TEMP\m6_out"
+cargo run --release --bin experiment -- --images ..\Module-6-Experiment\assets --out "$env:TEMP\m6_out"
 ```
 
 ## Verification & Tests
 
 ```powershell
-cargo fmt --manifest-path plugins/vegetation_condition_analysis/Cargo.toml --check
-cargo clippy --manifest-path plugins/vegetation_condition_analysis/Cargo.toml --all-targets -- -D warnings -D clippy::too_many_arguments
-cargo test --manifest-path plugins/vegetation_condition_analysis/Cargo.toml
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings -D clippy::too_many_arguments
+cargo test
 ```
