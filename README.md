@@ -1,5 +1,11 @@
 # RGB Vegetation Condition Analysis
 
+> [!WARNING]
+> This plugin was flagged in the project review (December 2026) and is not part of the platform's published release.
+> Several default thresholds cite papers that do not contain those values, so treat the condition
+> classes as unverified until they are fixed. See
+> [issue #3](https://github.com/Lambdasz/Aerial-Plugin-Vegetation-Condition-Analysis/issues/3).
+
 Pure Functional Rust plugin (`vegetation-condition-analysis`) for the **Aerial Analytics
 Platform**. Evaluates visible vegetation condition from standard drone RGB imagery (no NIR/multispectral sensor required), directly integrated with **Module 4 (`rgb-vegetation-detection` / `rgb_vegetation`)** and compliant with the unified **`plugin.yaml`** contract of Module 2.
 
